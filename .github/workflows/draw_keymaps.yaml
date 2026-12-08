@@ -162,7 +162,10 @@ jobs:
               "&bt BT_CLR": "BT CLR",
               "&bt BT_CLR_ALL": "CLR ALL",
               "&sys_reset": "RESET",
-              "&soft_off": "SLEEP"
+              "&soft_off": "SLEEP",
+              "&tb_sens 0": "SENS 75%",
+              "&tb_sens 1": "SENS 100%",
+              "&tb_sens 2": "SENS 150%"
             }
         run: |
           get_args() {
