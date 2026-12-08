@@ -83,7 +83,7 @@ layers:
   - KP DIVIDE
   - '*'
   - {t: ▽, type: trans}
-  - Alt+ LEFT
+  - BACK
   - Ctl+ LEFT
   - UP ARROW
   - Ctl+ RIGHT
@@ -95,8 +95,8 @@ layers:
   - '-'
   - Sft+ =
   - {t: ▽, type: trans}
-  - BACK
   - FWD
+  - LEFT
   - DOWN ARROW
   - RIGHT
   - F12
@@ -342,63 +342,6 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  fast_mouse:
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {type: held}
-  - {type: held}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - L CLK
-  - R CLK
-  - {t: SCROLLLOCK, h: snipe}
-  - {t: ▽, type: trans}
-  - L CLK
-  - R CLK
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - M CLK
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
 combos:
 - p: [31, 30]
   k: '-'
@@ -423,9 +366,6 @@ combos:
 - p: [9, 10, 11]
   k: set_bt
   l: [QWERTY]
-- p: [7, 8]
-  k: fast_mouse
-  l: [QWERTY, auto_mouse]
 - p: [34, 35]
   k: CLR ALL
   l: [set_bt]
