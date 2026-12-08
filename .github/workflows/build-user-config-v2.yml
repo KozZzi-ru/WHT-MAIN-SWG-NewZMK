@@ -136,7 +136,10 @@ jobs:
 
       - name: Verify and patch smooth scrolling at pinned ZMK revision
         working-directory: ${{ env.base_dir }}
-        run: python3 "$GITHUB_WORKSPACE/scripts/patch_smooth_scrolling.py" "$PWD/zmk"
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/patch_smooth_scrolling.py" "$PWD/zmk"
+          # Exercise the cache-hit path on every build as a regression check.
+          python3 "$GITHUB_WORKSPACE/scripts/patch_smooth_scrolling.py" "$PWD/zmk"
 
       - name: Check ZMK revision
         working-directory: ${{ env.base_dir }}
@@ -167,6 +170,10 @@ jobs:
         if: always()
         working-directory: "${{ env.base_dir }}/${{ inputs.config_path }}"
         run: |
+          if [ ! -f "${{ env.build_dir }}/zephyr/.config" ]; then
+            echo "No generated Kconfig; skipping board compatibility check."
+            exit 0
+          fi
           if ! (grep "CONFIG_ZMK_BOARD_COMPAT=y" "${{ env.build_dir }}/zephyr/.config" > /dev/null)
           then
             original_board=$(echo "${{ matrix.board }}" | sed -e 's$/.*$$')

@@ -1,4 +1,9 @@
-"""Minimal build-time fix for the pinned ZMK HID wheel implementation."""
+"""Idempotent build-time fix for pinned ZMK HID wheel resolution.
+
+The west cache may contain a working tree with this patch already applied.
+Derive the expected result from the immutable Git object, not the cached file.
+Reject any other local modification instead of silently overwriting it.
+"""
 from pathlib import Path
 import subprocess
 import sys
@@ -9,14 +14,27 @@ actual = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], 
 if actual != expected:
     raise SystemExit(f"Unexpected ZMK revision: {actual}; expected {expected}")
 
+pending = []
+
 def patch(path, replacements):
     file = root / path
-    content = file.read_text()
+    original = subprocess.check_output(
+        ["git", "-C", str(root), "show", f"{expected}:{path}"]
+    )
+    patched = original
     for old, new in replacements:
-        if content.count(old) != 1:
-            raise SystemExit(f"Unexpected upstream code in {path}: {old}")
-        content = content.replace(old, new, 1)
-    file.write_text(content)
+        old, new = old.encode(), new.encode()
+        if patched.count(old) != 1:
+            raise SystemExit(f"Unexpected upstream code in {path}: {old!r}")
+        patched = patched.replace(old, new, 1)
+
+    current = file.read_bytes()
+    if current == patched:
+        print(f"Already patched: {path}")
+    elif current == original:
+        pending.append((file, patched))
+    else:
+        raise SystemExit(f"Unexpected local modifications in {path}; refusing to overwrite")
 
 # The HID descriptor maps logical 0..15 to physical 1..16.
 # Input units are sixteenths of a detent. Convert to the host's negotiated
@@ -35,4 +53,8 @@ patch("app/src/pointing/resolution_multipliers.c", [
     (".wheel = 15,", ".wheel = 0,"),
     (".hor_wheel = 15,", ".hor_wheel = 0,"),
 ])
-print("Pinned ZMK smooth-scrolling patch applied")
+# Validate both files before writing either one.
+for file, patched in pending:
+    file.write_bytes(patched)
+    print(f"Applied patch: {file.relative_to(root)}")
+print("Pinned ZMK smooth-scrolling patch verified")
