@@ -7,5 +7,4 @@ properties:
     required: true
     enum:
       - "adaptive"
-      - "fast"
       - "axis-lock"

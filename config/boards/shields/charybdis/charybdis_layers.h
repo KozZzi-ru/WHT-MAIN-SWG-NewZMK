@@ -12,4 +12,3 @@
 #define SNIPE 3
 #define CORRECTIONS 4
 #define SET_BT 5
-#define FAST_MOUSE 6

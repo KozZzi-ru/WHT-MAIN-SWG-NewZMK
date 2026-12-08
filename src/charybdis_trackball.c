@@ -12,6 +12,12 @@
 #define GAP_MS 180
 #define CROSS_COUNTS 24
 #define Q8_ONE 256
+/* Speed in counts/ms (Q8), with a gentle smoothstep gain curve. */
+#define ACCEL_START_Q8 307  /* ~1.2 counts/ms */
+#define ACCEL_FULL_Q8 1280  /* 5 counts/ms */
+#define ACCEL_MAX_Q8 384    /* 1.5x relative to selected sensitivity */
+#define ACCEL_FILTER_MS 35
+#define ACCEL_SPEED_LIMIT_Q8 (8 * Q8_ONE)
 
 /* Software presets; hardware CPI is unchanged. Reset on reboot or deep sleep. */
 static atomic_t sensitivity = ATOMIC_INIT(Q8_ONE);
@@ -48,13 +54,13 @@ DT_INST_FOREACH_STATUS_OKAY(SENS_INST)
 #if DT_HAS_COMPAT_STATUS_OKAY(charybdis_input_processor_motion)
 #define DT_DRV_COMPAT charybdis_input_processor_motion
 
-enum motion_mode { ADAPTIVE, FAST, AXIS_LOCK };
+enum motion_mode { ADAPTIVE, AXIS_LOCK };
 struct motion_config { enum motion_mode mode; };
 struct motion_data {
     int32_t x, y;
     int32_t rem_x, rem_y;
     int32_t gain;
-    int32_t previous_speed_q8;
+    int32_t filtered_speed_q8;
     int32_t cross;
     int64_t last_frame;
     int64_t frame_start;
@@ -89,13 +95,18 @@ static int motion_handle(const struct device *dev, struct input_event *evt,
         if (!d->last_frame || now - d->last_frame > GAP_MS) {
             d->axis = 0;
             d->cross = 0;
-            d->previous_speed_q8 = 0;
+            d->filtered_speed_q8 = 0;
             d->rem_x = d->rem_y = 0;
         }
-        int32_t adaptive = Q8_ONE +
-            CLAMP((d->previous_speed_q8 - 205) / 2, 0, Q8_ONE);
-        int32_t base = cfg->mode == FAST ? 2 * Q8_ONE : adaptive;
-        d->gain = base * atomic_get(&sensitivity) / Q8_ONE;
+        if (cfg->mode == ADAPTIVE) {
+            /* Smoothstep: zero slope at both ends, 1.0..1.5x gain. */
+            int32_t t = CLAMP((d->filtered_speed_q8 - ACCEL_START_Q8) * Q8_ONE /
+                                  (ACCEL_FULL_Q8 - ACCEL_START_Q8),
+                              0, Q8_ONE);
+            int32_t curve = t * t * (3 * Q8_ONE - 2 * t) / (Q8_ONE * Q8_ONE);
+            int32_t adaptive = Q8_ONE + (ACCEL_MAX_Q8 - Q8_ONE) * curve / Q8_ONE;
+            d->gain = adaptive * atomic_get(&sensitivity) / Q8_ONE;
+        }
     }
     if (x_axis) { d->x = raw; } else { d->y = raw; }
     d->pending = !evt->sync;
@@ -126,7 +137,7 @@ static int motion_handle(const struct device *dev, struct input_event *evt,
         evt->code = d->axis == 1 ? INPUT_REL_X : INPUT_REL_Y;
         evt->value = d->axis == 1 ? d->x : d->y;
     } else {
-        /* Same gain for both axes in a frame; previous-frame speed avoids
+        /* Same gain for both axes in a frame; filtered previous speed avoids
          * changing direction by applying a different gain to X and Y. */
         int32_t *rem = x_axis ? &d->rem_x : &d->rem_y;
         int32_t numerator = raw * d->gain + *rem;
@@ -137,8 +148,18 @@ static int motion_handle(const struct device *dev, struct input_event *evt,
             int32_t ax = abs_count(d->x), ay = abs_count(d->y);
             int32_t magnitude = MAX(ax, ay) + MIN(ax, ay) / 2;
             int64_t dt = now - d->last_frame;
-            d->previous_speed_q8 = (!d->last_frame || dt > GAP_MS) ?
-                0 : (int32_t)(magnitude * Q8_ONE / MAX(dt, 1));
+            if (!d->last_frame || dt > GAP_MS) {
+                d->filtered_speed_q8 = 0;
+            } else {
+                /* Time-based low-pass filter (about 35 ms time constant).
+                 * Bound a single noisy sample so it cannot dominate the gain. */
+                int32_t elapsed = (int32_t)MAX(dt, 1);
+                int32_t measured = MIN(magnitude * Q8_ONE / elapsed,
+                                       ACCEL_SPEED_LIMIT_Q8);
+                d->filtered_speed_q8 +=
+                    (measured - d->filtered_speed_q8) * elapsed /
+                    (ACCEL_FILTER_MS + elapsed);
+            }
         }
     }
     if (evt->sync) {

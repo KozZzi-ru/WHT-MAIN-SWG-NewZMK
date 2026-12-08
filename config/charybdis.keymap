@@ -167,13 +167,6 @@
             require-prior-idle-ms = <150>;
             layers = <0>;
         };
-        TRACKBALL_FAST {
-            bindings = <&mo 6>;
-            key-positions = <7 8>;
-            timeout-ms = <50>;
-            require-prior-idle-ms = <150>;
-            layers = <0 2>;
-        };
         BT_CLEAR_ALL {
             bindings = <&bt BT_CLR_ALL>;
             key-positions = <34 35>;
@@ -210,8 +203,8 @@
         num_and_fun { bindings = <
 &trans  &kp F1              &kp F2              &kp F3          &kp F4              &kp F5               &trans           &trans           &trans           &trans        &trans         &trans
 &trans  &kp F6              &kp F7              &kp F8          &kp F9              &kp F10              &kp LPAR         &kp NUMBER_7     &kp NUMBER_8     &kp NUMBER_9  &kp KP_DIVIDE  &kp ASTERISK
-&trans  &kp LA(LEFT_ARROW)  &kp LC(LEFT_ARROW)  &kp UP_ARROW    &kp LC(RIGHT_ARROW)  &kp F11              &kp RPAR         &kp NUMBER_4     &kp NUMBER_5     &kp NUMBER_6  &kp MINUS      &kp RS(EQUAL)
-&trans  &mkp MB4            &mkp MB5            &kp DOWN_ARROW  &kp RIGHT_ARROW     &kp F12              &kp KP_NUMBER_0  &kp NUMBER_1     &kp NUMBER_2     &kp NUMBER_3  &kp KP_DOT     &kp LEFT_ALT
+&trans  &mkp MB4            &kp LC(LEFT_ARROW)  &kp UP_ARROW    &kp LC(RIGHT_ARROW)  &kp F11              &kp RPAR         &kp NUMBER_4     &kp NUMBER_5     &kp NUMBER_6  &kp MINUS      &kp RS(EQUAL)
+&trans  &mkp MB5            &kp LEFT_ARROW      &kp DOWN_ARROW  &kp RIGHT_ARROW     &kp F12              &kp KP_NUMBER_0  &kp NUMBER_1     &kp NUMBER_2     &kp NUMBER_3  &kp KP_DOT     &kp LEFT_ALT
         &trans              &trans              &trans          &trans              &trans               &trans           &trans           &trans
             >; };
 
@@ -247,12 +240,5 @@
        &trans &trans &trans &trans &trans                              &trans &trans &trans
             >; };
 
-        fast_mouse { bindings = <
-&trans  &trans     &trans     &trans  &trans     &trans         &trans  &trans  &trans     &trans     &trans            &trans
-&trans  &trans     &trans     &trans  &trans     &trans         &trans  &trans  &trans     &trans     &trans            &trans
-&trans  &trans     &trans     &trans  &trans     &trans         &trans  &trans  &trans     &trans     &trans            &trans
-&trans  &trans     &trans     &trans  &trans     &trans         &trans  &trans  &mkp LCLK  &mkp RCLK  &lt 3 SCROLLLOCK  &trans 
-        &mkp LCLK  &mkp RCLK  &trans  &trans     &mkp MCLK      &trans  &trans  &trans
-            >; };
     };
 };
