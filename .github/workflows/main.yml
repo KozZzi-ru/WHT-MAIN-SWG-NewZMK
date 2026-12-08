@@ -1,55 +1,57 @@
 name: Build ZMK firmware
 on: [push, pull_request, workflow_dispatch]
 
+permissions:
+  contents: read
+
 jobs:
   keymap_images:
     permissions:
       contents: write
     uses: ./.github/workflows/draw_keymaps.yaml
     with:
-      destination: 'both'
-      artifact_name: 'keymap_raw_files'
-    
+      destination: ${{ github.event_name == 'push' && 'both' || 'artifact' }}
+      amend_commit: false
+      artifact_name: keymap_raw_files
+
   build:
-    needs: keymap_images
-    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@main
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@603bc3c75759ae59ead26d7e772f91157833a2e8
     with:
       archive_name: firmware_WHT
-      
+
   package_with_keymap:
     needs: [build, keymap_images]
+    if: ${{ always() && !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - name: Download firmware
+        uses: actions/download-artifact@v7
         with:
-          path: artifacts
-          
-      - name: List all downloaded files
-        run: |
-          echo "=== All artifacts structure ==="
-          ls -lah artifacts/
-          find artifacts/ -type f
-          
+          name: firmware_WHT
+          path: artifacts/firmware_WHT
+      - name: Download keymap
+        if: ${{ needs.keymap_images.result == 'success' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: keymap_raw_files
+          path: artifacts/keymap_raw_files
       - name: Prepare package folder
+        shell: bash
         run: |
           mkdir -p firmware_WHT_SVG
-          
-          # Copy UF2 files
-          if [ -d "artifacts/firmware_WHT" ]; then
-            find artifacts/firmware_WHT -name "*.uf2" -exec cp {} firmware_WHT_SVG/ \;
+          find artifacts/firmware_WHT -type f -name "*.uf2" -exec cp {} firmware_WHT_SVG/ \;
+          if ! compgen -G "firmware_WHT_SVG/*.uf2" > /dev/null; then
+            echo "ERROR: No UF2 files found"
+            exit 1
           fi
-          
-          # Copy SVG file
-          if [ -d "artifacts/keymap_raw_files" ]; then
-            find artifacts/keymap_raw_files -name "*.svg" -exec cp {} firmware_WHT_SVG/ \;
+          if [ -d artifacts/keymap_raw_files ]; then
+            find artifacts/keymap_raw_files -type f -name "*.svg" -exec cp {} firmware_WHT_SVG/ \;
           fi
-          
-          echo "=== Package contents ==="
           ls -lah firmware_WHT_SVG/
-          
       - name: Upload final package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: firmware_WHT_SVG
           path: firmware_WHT_SVG/
+          if-no-files-found: error

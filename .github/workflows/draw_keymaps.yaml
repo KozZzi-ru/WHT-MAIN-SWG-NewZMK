@@ -45,7 +45,7 @@ on:
         type: string
       amend_commit:
         description: "Whether to amend the last commit instead of creating a new one. Make sure you understand the implications of rewriting the branch history if you use this option!"
-        default: true
+        default: false
         required: false
         type: boolean
       install_branch:
@@ -85,7 +85,7 @@ jobs:
       drawings: ${{ steps.artifact-upload-step.outputs.artifact-id }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: ${{ (inputs.amend_commit == true && 2) || 1 }}
           submodules: recursive
@@ -155,7 +155,14 @@ jobs:
               "&caps_word": "CAPS WORD",
               "&phrase_proshu": "ПРОШУ РАССМОТР",
               "&phrase_spasibo": "СПАСИБО!",
-              "&mmv_slow": "MOUSE SLOW"
+              "&mmv_slow": "MOUSE SLOW",
+              "&out OUT_BLE": "BLE",
+              "&out OUT_USB": "USB",
+              "&out OUT_TOG": "OUT TOG",
+              "&bt BT_CLR": "BT CLR",
+              "&bt BT_CLR_ALL": "CLR ALL",
+              "&sys_reset": "RESET",
+              "&soft_off": "SLEEP"
             }
         run: |
           get_args() {
@@ -209,6 +216,16 @@ jobs:
               exit 1
           fi
 
+      - name: Artifact upload
+        id: artifact-upload-step
+        if: ( inputs.destination == 'artifact' || inputs.destination == 'both' )
+        uses: actions/upload-artifact@v6
+        with:
+          name: "${{ inputs.artifact_name }}"
+          path: |
+            ${{ join(fromJSON(steps.draw.outputs.DRAWINGS), '
+            ') }}
+
       - name: Get last commit message
         id: last_commit_message
         if: inputs.amend_commit == true && (inputs.destination == 'commit' || inputs.destination == 'both')
@@ -224,13 +241,3 @@ jobs:
           commit_options: "${{ (inputs.amend_commit == true && '--amend --no-edit') || '' }}"
           push_options: "${{ (inputs.amend_commit == true && '--force-with-lease') || '' }}"
           skip_fetch: ${{ inputs.amend_commit == true }}
-
-      - name: Artifact upload
-        id: artifact-upload-step
-        if: ( inputs.destination == 'artifact' || inputs.destination == 'both' )
-        uses: actions/upload-artifact@v4
-        with:
-          name: "${{ inputs.artifact_name }}"
-          path: |
-            ${{ join(fromJSON(steps.draw.outputs.DRAWINGS), '
-            ') }}
